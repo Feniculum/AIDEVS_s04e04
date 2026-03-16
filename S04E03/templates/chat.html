@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terminal Chat</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='terminal.css') }}">
+    <style>
+        .input-container {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: #161b22;
+            border-top: 1px solid #2a2a2a;
+            padding: 15px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-wrapper {
+            flex: 1;
+            display: flex;
+            align-items: center;
+        }
+
+        .prompt {
+            color: #4a5568;
+            margin-right: 8px;
+            font-size: 13px;
+        }
+
+        #userInput {
+            flex: 1;
+            background-color: #0d1117;
+            border: 1px solid #2a2a2a;
+            color: #33ff33;
+            padding: 8px 12px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            outline: none;
+        }
+
+        #userInput:focus {
+            border-color: #3a3a3a;
+        }
+
+        #sendButton {
+            background-color: #1a1f26;
+            border: 1px solid #2a2a2a;
+            color: #4a5568;
+            padding: 8px 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        #sendButton:hover {
+            background-color: #212830;
+            color: #6b7280;
+        }
+
+        #sendButton:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .terminal-content {
+            padding-bottom: 80px;
+        }
+
+        .message.sending {
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="terminal-container">
+        <div class="terminal-header">
+            <div class="terminal-title">LOGISTICS TERMINAL :: INTERACTIVE SESSION</div>
+        </div>
+        <div class="terminal-content" id="terminal-content">
+            <div class="message assistant">
+                <div class="message-header">> SYSTEM</div>
+                <div class="message-content">Terminal initialized. Ready for input.</div>
+            </div>
+        </div>
+
+        <div class="input-container">
+            <div class="input-wrapper">
+                <span class="prompt">></span>
+                <input type="text" id="userInput" placeholder="Type your message..." autocomplete="off">
+            </div>
+            <button id="sendButton">SEND</button>
+        </div>
+    </div>
+
+    <script>
+        const sessionId = "web-terminal-" + Date.now();
+        const content = document.getElementById('terminal-content');
+        const userInput = document.getElementById('userInput');
+        const sendButton = document.getElementById('sendButton');
+
+        function addMessage(role, text, sending = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}${sending ? ' sending' : ''}`;
+
+            const now = new Date().toLocaleTimeString('pl-PL');
+            const prefix = role === 'user' ? 'USER' : 'ASSISTANT';
+
+            messageDiv.innerHTML = `
+                <div class="message-header">
+                    > ${prefix} <span class="timestamp">[${now}]</span>
+                </div>
+                <div class="message-content">${escapeHtml(text)}</div>
+            `;
+
+            content.appendChild(messageDiv);
+            content.scrollTop = content.scrollHeight;
+
+            return messageDiv;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        async function sendMessage() {
+            const message = userInput.value.trim();
+            if (!message) return;
+
+            // Wyłącz input podczas wysyłania
+            userInput.disabled = true;
+            sendButton.disabled = true;
+
+            // Dodaj wiadomość użytkownika
+            addMessage('user', message);
+            userInput.value = '';
+
+            // Dodaj placeholder dla odpowiedzi
+            const assistantPlaceholder = addMessage('assistant', 'Processing...', true);
+
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        sessionID: sessionId,
+                        msg: message
+                    })
+                });
+
+                const data = await response.json();
+
+                // Usuń placeholder
+                assistantPlaceholder.remove();
+
+                if (data.msg) {
+                    addMessage('assistant', data.msg);
+                } else if (data.error) {
+                    addMessage('assistant', `[ERROR] ${data.error}`);
+                }
+
+            } catch (error) {
+                assistantPlaceholder.remove();
+                addMessage('assistant', `[ERROR] Connection error: ${error.message}`);
+            } finally {
+                // Włącz z powrotem input
+                userInput.disabled = false;
+                sendButton.disabled = false;
+                userInput.focus();
+            }
+        }
+
+        // Obsługa kliknięcia przycisku
+        sendButton.addEventListener('click', sendMessage);
+
+        // Obsługa Enter
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // Autofocus na input
+        userInput.focus();
+    </script>
+</body>
+</html>

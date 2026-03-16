@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terminal - Sesja {{ session_id }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='terminal.css') }}">
+</head>
+<body>
+    <div class="terminal-container">
+        <div class="terminal-header">
+            <div class="terminal-title">LOGISTICS TERMINAL :: SESSION {{ session_id }}</div>
+        </div>
+        <div class="terminal-content" id="terminal-content">
+            <div class="loading">
+                <div class="spinner"></div>
+                <div>Loading conversation...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const sessionId = "{{ session_id }}";
+
+        function loadConversation() {
+            const content = document.getElementById('terminal-content');
+
+            fetch(`/session/${sessionId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        content.innerHTML = `<div class="no-conversation">[ERROR] ${data.error}</div>`;
+                        return;
+                    }
+
+                    if (!data.history || data.history.length === 0) {
+                        content.innerHTML = '<div class="no-conversation">[INFO] No conversation found</div>';
+                        return;
+                    }
+
+                    content.innerHTML = '';
+                    data.history.forEach((msg, index) => {
+                        // Pomijamy systemowe komunikaty
+                        if (msg.role === 'system') {
+                            return;
+                        }
+
+                        const messageDiv = document.createElement('div');
+                        messageDiv.className = `message ${msg.role}`;
+
+                        const now = new Date().toLocaleTimeString('pl-PL');
+                        const prefix = msg.role === 'user' ? 'USER' : 'ASSISTANT';
+
+                        messageDiv.innerHTML = `
+                            <div class="message-header">
+                                > ${prefix} <span class="timestamp">[${now}]</span>
+                            </div>
+                            <div class="message-content">${escapeHtml(msg.content)}</div>
+                        `;
+
+                        content.appendChild(messageDiv);
+                    });
+
+                    // Auto-scroll do końca
+                    content.scrollTop = content.scrollHeight;
+                })
+                .catch(error => {
+                    content.innerHTML = `<div class="no-conversation">[ERROR] Connection error: ${error.message}</div>`;
+                });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Automatyczne odświeżanie co 3 sekundy
+        setInterval(loadConversation, 3000);
+
+        // Pierwsze załadowanie
+        loadConversation();
+    </script>
+</body>
+</html>

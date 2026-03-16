@@ -1,0 +1,125 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background-color: #0d1117;
+    color: #33ff33;
+    font-family: 'Courier New', monospace;
+    padding: 0;
+    line-height: 1.6;
+    overflow: hidden;
+}
+
+.terminal-container {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background-color: #0d1117;
+}
+
+.terminal-header {
+    background-color: #161b22;
+    padding: 8px 15px;
+    border-bottom: 1px solid #2a2a2a;
+}
+
+.terminal-title {
+    color: #4a5568;
+    font-weight: bold;
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+
+.terminal-content {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+    background-color: #0d1117;
+}
+
+.message {
+    margin-bottom: 15px;
+    padding: 8px 0;
+    animation: fadeIn 0.2s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.message.user {
+    color: #6b7280;
+}
+
+.message.assistant {
+    color: #33ff33;
+}
+
+.message-header {
+    font-weight: bold;
+    margin-bottom: 4px;
+    font-size: 11px;
+    opacity: 0.7;
+}
+
+.message-content {
+    padding-left: 12px;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 13px;
+}
+
+.timestamp {
+    font-size: 9px;
+    opacity: 0.5;
+    margin-left: 8px;
+    color: #4a5568;
+}
+
+.no-conversation {
+    text-align: center;
+    padding: 40px;
+    color: #4a5568;
+    font-size: 14px;
+}
+
+.loading {
+    text-align: center;
+    padding: 20px;
+    color: #4a5568;
+}
+
+.spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid #2a2a2a;
+    border-radius: 50%;
+    border-top-color: #4a5568;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #0d1117;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #2a2a2a;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #3a3a3a;
+}
